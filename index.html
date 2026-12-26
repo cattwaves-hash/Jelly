@@ -24,13 +24,14 @@ details textarea{width:100%;height:90px}summary{padding:4px 0}
 </style>
 </head>
 <body>
-<header><div class="orb"></div><h1>Jelly</h1><button id="voz">Voz ligada</button></header>
+<header><div class="orb"></div><h1>Jelly</h1><button id="baixar">Voz do Jelly</button><button id="voz">Voz ligada</button></header>
 <div id="chat" aria-live="polite"></div>
 <form id="f"><input id="t" placeholder="Fale com o Jelly" autocomplete="off" aria-label="Mensagem"><button class="p">Enviar</button></form>
 <details><summary id="n">Memória</summary>
 <textarea id="box" aria-label="Memória em JSON" placeholder="Cole aqui o conteúdo do jarvis.json"></textarea>
 <button id="ver">Mostrar memória</button> <button id="imp">Importar texto</button>
 </details>
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js"}}</script>
 <script>
 const $=id=>document.getElementById(id);
 let mem=new Map(),esperando=null,voz=true,ultima=null,notas=[];
@@ -53,7 +54,14 @@ const limpa=s=>s.toLowerCase().trim().replace(/^[ ?!.]+|[ ?!.]+$/g,'');
 const conta=()=>$('n').textContent='Memória ('+mem.size+' respostas)';
 function salvar(){conta();try{localStorage.setItem('jelly',JSON.stringify(Object.fromEntries(mem)))}catch(e){diz('Não consegui salvar neste navegador.')}}
 function bolha(x,c){const d=document.createElement('div');d.className='m '+(c||'');d.textContent=x;$('chat').append(d);$('chat').scrollTop=1e9}
-function diz(x){bolha(x);if(voz&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;speechSynthesis.speak(u)}}
+let tts=null,audio=new Audio(),fila=Promise.resolve();
+function celular(x){if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;speechSynthesis.speak(u)}}
+async function fala(x){
+ if(!tts)return celular(x);
+ try{const wav=await tts.predict({text:x,voiceId:'pt_BR-faber-medium'});if(!voz)return;audio.src=URL.createObjectURL(wav);await audio.play();await new Promise(r=>audio.onended=audio.onpause=r)}
+ catch(e){celular(x)}
+}
+function diz(x){bolha(x);if(voz)fila=fila.then(()=>fala(x))}
 function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
 function parecida(c){let m=null,s=.8;for(const k of mem.keys()){const v=1-dist(c,k)/Math.max(c.length,k.length);if(v>=s){s=v;m=k}}return m}
 function responde(x){
@@ -70,7 +78,12 @@ function responde(x){
  esperando=c;diz('Não sei. O que devo responder? (ou digite “pular”)')
 }
 $('f').onsubmit=ev=>{ev.preventDefault();const x=$('t').value.trim();if(!x)return;$('t').value='';bolha(x,'eu');responde(x)};
-$('voz').onclick=()=>{voz=!voz;$('voz').textContent=voz?'Voz ligada':'Voz desligada';if(!voz&&window.speechSynthesis)speechSynthesis.cancel()};
+$('voz').onclick=()=>{voz=!voz;$('voz').textContent=voz?'Voz ligada':'Voz desligada';if(!voz){audio.pause();if(window.speechSynthesis)speechSynthesis.cancel()}};
+$('baixar').onclick=async()=>{const bt=$('baixar');bt.disabled=true;bt.textContent='Baixando…';
+ try{const lib=await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/dist/piper-tts-web.js');
+  await lib.download('pt_BR-faber-medium',p=>{if(p.total)bt.textContent=Math.round(p.loaded*100/p.total)+'%'});
+  tts=lib;bt.textContent='Voz ativa';diz('Pronto, essa é a minha voz.')}
+ catch(e){bt.disabled=false;bt.textContent='Voz do Jelly';diz('Não consegui carregar a voz. Confira a internet e tente de novo.')}};
 $('ver').onclick=()=>{$('box').value=JSON.stringify(Object.fromEntries(mem));$('box').select()};
 $('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if([].concat(v).every(r=>typeof r==='string'))mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
 conta();bolha('Oi, eu sou o Jelly. Fala comigo!');
