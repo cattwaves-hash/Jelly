@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jelly</title>
+<meta name="claude:search" content="Jelly é um assistente de bate-papo que você treina: quando ele não sabe uma resposta, você ensina. Também faz contas, diz as horas e fala em voz alta. As respostas ficam salvas no aparelho.">
+<style>
+:root{--bg:#eef0ff;--card:#fff;--ink:#1c1650;--jelly:#6a45e0;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#100c2b;--card:#231c4d;--ink:#eeeaff;--jelly:#a58cff;--on:#140d35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#100c2b;--card:#231c4d;--ink:#eeeaff;--jelly:#a58cff;--on:#140d35;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;max-width:560px;margin:auto;padding:12px;gap:8px}
+header{display:flex;align-items:center;gap:10px}
+.orb{width:42px;height:34px;border-radius:50% 50% 35% 35%;background:var(--jelly);opacity:.85}
+h1{font-size:1.5rem;margin:0;flex:1}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--jelly);border-radius:14px;padding:9px 12px}
+button.p{background:var(--jelly);color:var(--on)}
+#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+.m{padding:9px 13px;border-radius:16px;background:var(--card);align-self:flex-start;max-width:85%;overflow-wrap:anywhere}
+.eu{align-self:flex-end;background:var(--jelly);color:var(--on)}
+form{display:flex;gap:8px}form input{flex:1;min-width:0}
+details textarea{width:100%;height:90px}summary{padding:4px 0}
+</style>
+</head>
+<body>
+<header><div class="orb"></div><h1>Jelly</h1><button id="voz">Voz ligada</button></header>
+<div id="chat" aria-live="polite"></div>
+<form id="f"><input id="t" placeholder="Fale com o Jelly" autocomplete="off" aria-label="Mensagem"><button class="p">Enviar</button></form>
+<details><summary id="n">Memória</summary>
+<textarea id="box" aria-label="Memória em JSON" placeholder="Cole aqui o conteúdo do jarvis.json"></textarea>
+<button id="ver">Mostrar memória</button> <button id="imp">Importar texto</button>
+</details>
+<script>
+const $=id=>document.getElementById(id);
+let mem=new Map(),esperando=null,voz=true;
+try{mem=new Map(Object.entries(JSON.parse(localStorage.getItem('jelly'))||{}))}catch(e){}
+const limpa=s=>s.toLowerCase().trim().replace(/^[ ?!.]+|[ ?!.]+$/g,'');
+const conta=()=>$('n').textContent='Memória ('+mem.size+' respostas)';
+function salvar(){conta();try{localStorage.setItem('jelly',JSON.stringify(Object.fromEntries(mem)))}catch(e){diz('Não consegui salvar neste navegador.')}}
+function bolha(x,c){const d=document.createElement('div');d.className='m '+(c||'');d.textContent=x;$('chat').append(d);$('chat').scrollTop=1e9}
+function diz(x){bolha(x);if(voz&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;speechSynthesis.speak(u)}}
+function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
+function parecida(c){let m=null,s=.8;for(const k of mem.keys()){const v=1-dist(c,k)/Math.max(c.length,k.length);if(v>=s){s=v;m=k}}return m}
+function responde(x){
+ const c=limpa(x);
+ if(esperando!==null){if(c!=='pular'){mem.set(esperando,x);salvar();diz('Aprendi!')}else diz('Beleza, deixa pra lá.');esperando=null;return}
+ const e=c.replace('quanto é','').replace(/x/g,'*').replace(/,/g,'.').trim();
+ if(/^[\d\s+\-*\/().]+$/.test(e)&&!e.includes('**')){try{const r=Function('return '+e)();if(Number.isFinite(r))return diz('O resultado é '+Math.round(r*1e4)/1e4)}catch(_){}return diz('Não consegui fazer essa conta.')}
+ if(mem.has(c))return diz(mem.get(c));
+ if(c.includes('que horas'))return diz('São '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+ const k=parecida(c);if(k)return diz(mem.get(k));
+ if(!c)return;
+ esperando=c;diz('Não sei. O que devo responder? (ou digite “pular”)')
+}
+$('f').onsubmit=ev=>{ev.preventDefault();const x=$('t').value.trim();if(!x)return;$('t').value='';bolha(x,'eu');responde(x)};
+$('voz').onclick=()=>{voz=!voz;$('voz').textContent=voz?'Voz ligada':'Voz desligada';if(!voz&&window.speechSynthesis)speechSynthesis.cancel()};
+$('ver').onclick=()=>{$('box').value=JSON.stringify(Object.fromEntries(mem));$('box').select()};
+$('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if(typeof v==='string')mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
+conta();bolha('Oi, eu sou o Jelly. Fala comigo!');
+</script>
+</body>
+</html>
