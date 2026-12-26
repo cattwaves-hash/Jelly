@@ -25,6 +25,7 @@ details textarea{width:100%;height:90px}summary{padding:4px 0}
 </head>
 <body>
 <header><div class="orb"></div><h1>Jelly</h1><button id="baixar">Voz do Jelly</button><button id="voz">Voz ligada</button></header>
+<div><button id="mic">🎤 Falar</button> <button id="palmas">👏 Ativar palmas</button></div>
 <div id="chat" aria-live="polite"></div>
 <form id="f"><input id="t" placeholder="Fale com o Jelly" autocomplete="off" aria-label="Mensagem"><button class="p">Enviar</button></form>
 <details><summary id="n">Memória</summary>
@@ -39,7 +40,38 @@ try{const a=JSON.parse(localStorage.getItem('jelly-notas'));if(Array.isArray(a))
 const sorteia=v=>Array.isArray(v)?v[Math.floor(Math.random()*v.length)]:v;
 const guardaNotas=()=>{try{localStorage.setItem('jelly-notas',JSON.stringify(notas))}catch(e){diz('Não consegui salvar a anotação.')}};
 const piadas=['Por que o livro de matemática ficou triste? Porque tinha muitos problemas.','O que o zero disse para o oito? Belo cinto!','Por que o computador foi ao médico? Porque estava com um vírus.'];
+const json=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
+async function clima(cidade){
+ try{const g=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name='+encodeURIComponent(cidade));
+  const l=g.results&&g.results[0];if(!l)return diz('Não achei essa cidade.');
+  const d=await json('https://api.open-meteo.com/v1/forecast?current=temperature_2m&latitude='+l.latitude+'&longitude='+l.longitude);
+  diz('Em '+l.name+', '+(l.admin1||l.country)+', faz '+Math.round(d.current.temperature_2m)+' graus agora.')
+ }catch(e){diz('Não consegui ver o tempo.')}
+}
+let falando=false,stream=null,timer=null,ctx=null,querPalmas=false,ouvindo=false,trava=null;
+function botao(rotulo,url){const a=document.createElement('a');a.textContent=rotulo;a.href=url;a.target='_blank';a.rel='noopener';a.className='m';$('chat').append(a);$('chat').scrollTop=1e9}
+async function pesquisa(q){
+ botao('Ver no Google: '+q,'https://www.google.com/search?q='+encodeURIComponent(q));
+ try{const api='https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&gsrsearch='+encodeURIComponent(q);
+  const d=await (await fetch(api)).json();const r=d.query&&Object.values(d.query.pages)[0];
+  diz(r&&r.extract?'Na Wikipédia, sobre '+r.title+': '+r.extract:'Não achei na Wikipédia. Toque no botão do Google.')}
+ catch(e){diz('Não consegui acessar a internet.')}
+}
+function celular(c){
+ let m;
+ if(m=c.match(/^(?:ligar|liga) para ([\d ()+-]+)$/))return botao('Ligar','tel:'+m[1].replace(/[^\d+]/g,'')),diz('Toque para ligar.'),true;
+ if(m=c.match(/^(?:whatsapp|zap) (.+)$/))return botao('Abrir WhatsApp','https://wa.me/?text='+encodeURIComponent(m[1])),diz('Toque e escolha o contato.'),true;
+ if(m=c.match(/^(?:tocar|toca) (.+)$/))return botao('Abrir no YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1])),diz('Toque para abrir.'),true;
+ if(m=c.match(/^(?:mapa de|como chegar em|como chegar no|como chegar na) (.+)$/))return botao('Abrir mapa','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(m[1])),diz('Toque para abrir o mapa.'),true;
+ if(c==='vibrar'){if(navigator.vibrate)navigator.vibrate([300,100,300]);return diz('Vibrando.'),true}
+ return false
+}
 function funcao(c,x){
+ let q;
+ if(celular(c))return true;
+ if((q=c.match(/^(?:pesquisa|pesquisar|pesquise|quem é|quem foi|o que é) (.+)$/))&&!/voc[eê]/.test(q[1]))return pesquisa(q[1]),true;
+ const t=c.match(/^(?:clima|tempo) (?:em|de) (.+)/);
+ if(t)return clima(t[1]),true;
  if(c.startsWith('anota ')){notas.push(x.slice(6).trim());guardaNotas();return diz('Anotado!'),true}
  if(c==='minhas anotações')return diz(notas.length?notas.join('; '):'Você não tem anotações.'),true;
  if(c==='apagar anotações'){notas=[];guardaNotas();return diz('Anotações apagadas.'),true}
@@ -55,11 +87,12 @@ const conta=()=>$('n').textContent='Memória ('+mem.size+' respostas)';
 function salvar(){conta();try{localStorage.setItem('jelly',JSON.stringify(Object.fromEntries(mem)))}catch(e){diz('Não consegui salvar neste navegador.')}}
 function bolha(x,c){const d=document.createElement('div');d.className='m '+(c||'');d.textContent=x;$('chat').append(d);$('chat').scrollTop=1e9}
 let tts=null,audio=new Audio(),fila=Promise.resolve();
-function celular(x){if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;speechSynthesis.speak(u)}}
+function falaAparelho(x){if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;falando=true;u.onend=u.onerror=()=>falando=false;setTimeout(()=>falando=false,1500+x.length*90);speechSynthesis.speak(u)}}
 async function fala(x){
- if(!tts)return celular(x);
- try{const wav=await tts.predict({text:x,voiceId:'pt_BR-faber-medium'});if(!voz)return;audio.src=URL.createObjectURL(wav);await audio.play();await new Promise(r=>audio.onended=audio.onpause=r)}
- catch(e){celular(x)}
+ if(!tts)return falaAparelho(x);
+ falando=true;
+ try{const wav=await tts.predict({text:x,voiceId:'pt_BR-faber-medium'});if(!voz)return;audio.src=URL.createObjectURL(wav);await audio.play();await new Promise(r=>audio.onended=audio.onpause=r);falando=false}
+ catch(e){falaAparelho(x)}
 }
 function diz(x){bolha(x);if(voz)fila=fila.then(()=>fala(x))}
 function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
@@ -86,6 +119,42 @@ $('baixar').onclick=async()=>{const bt=$('baixar');bt.disabled=true;bt.textConte
  catch(e){bt.disabled=false;bt.textContent='Voz do Jelly';diz('Não consegui carregar a voz. Confira a internet e tente de novo.')}};
 $('ver').onclick=()=>{$('box').value=JSON.stringify(Object.fromEntries(mem));$('box').select()};
 $('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if([].concat(v).every(r=>typeof r==='string'))mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
+function paraPalmas(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close();stream=ctx=null}
+async function ligaPalmas(){
+ paraPalmas();
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  ctx=new AudioContext();await ctx.resume();
+  const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
+  const d=new Float32Array(an.fftSize);let alto=false,antes=0;
+  timer=setInterval(()=>{
+   an.getFloatTimeDomainData(d);let pico=0;for(const v of d)pico=Math.max(pico,Math.abs(v));
+   if(!falando&&!alto&&pico>.45){const t=Date.now();alto=true;
+    if(t-antes>180&&t-antes<900){antes=0;paraPalmas();diz('Olá, senhor');fila.then(esperaFala)}else if(t-antes>=900)antes=t}
+   if(pico<.15)alto=false
+  },25);
+  return true
+ }catch(e){querPalmas=false;bolha('Preciso da permissão do microfone.');return false}
+}
+function esperaFala(){if(falando)return setTimeout(esperaFala,200);ouve()}
+function ouve(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R)return diz('Este navegador não ouve voz. Use o Chrome.');
+ if(ouvindo)return;
+ paraPalmas();
+ const r=new R();r.lang='pt-BR';ouvindo=true;$('mic').textContent='Ouvindo...';
+ r.onresult=ev=>{const x=ev.results[0][0].transcript;bolha(x,'eu');responde(x)};
+ r.onend=()=>{ouvindo=false;$('mic').textContent='🎤 Falar';if(querPalmas)setTimeout(ligaPalmas,600)};
+ r.onerror=e=>{if(e.error==='not-allowed')bolha('Preciso da permissão do microfone.')};
+ try{r.start()}catch(e){r.onend()}
+}
+$('mic').onclick=ouve;
+$('palmas').onclick=async()=>{
+ querPalmas=!querPalmas;
+ if(querPalmas&&await ligaPalmas()){try{trava=await navigator.wakeLock.request('screen')}catch(e){}diz('Palmas ativadas.')}
+ else{querPalmas=false;paraPalmas();if(trava)trava.release()}
+ $('palmas').textContent=querPalmas?'👏 Desativar palmas':'👏 Ativar palmas'
+};
 conta();bolha('Oi, eu sou o Jelly. Fala comigo!');
 </script>
 </body>
