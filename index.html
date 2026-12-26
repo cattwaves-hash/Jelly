@@ -33,7 +33,21 @@ details textarea{width:100%;height:90px}summary{padding:4px 0}
 </details>
 <script>
 const $=id=>document.getElementById(id);
-let mem=new Map(),esperando=null,voz=true;
+let mem=new Map(),esperando=null,voz=true,ultima=null,notas=[];
+try{const a=JSON.parse(localStorage.getItem('jelly-notas'));if(Array.isArray(a))notas=a}catch(e){}
+const sorteia=v=>Array.isArray(v)?v[Math.floor(Math.random()*v.length)]:v;
+const guardaNotas=()=>{try{localStorage.setItem('jelly-notas',JSON.stringify(notas))}catch(e){diz('Não consegui salvar a anotação.')}};
+const piadas=['Por que o livro de matemática ficou triste? Porque tinha muitos problemas.','O que o zero disse para o oito? Belo cinto!','Por que o computador foi ao médico? Porque estava com um vírus.'];
+function funcao(c,x){
+ if(c.startsWith('anota ')){notas.push(x.slice(6).trim());guardaNotas();return diz('Anotado!'),true}
+ if(c==='minhas anotações')return diz(notas.length?notas.join('; '):'Você não tem anotações.'),true;
+ if(c==='apagar anotações'){notas=[];guardaNotas();return diz('Anotações apagadas.'),true}
+ if(c.includes('que dia é'))return diz('Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),true;
+ if(c.includes('piada'))return diz(sorteia(piadas)),true;
+ if(c.includes('dado'))return diz('Saiu '+(1+Math.floor(Math.random()*6))),true;
+ if(c.includes('cara ou coroa'))return diz(sorteia(['Cara!','Coroa!'])),true;
+ return false
+}
 try{mem=new Map(Object.entries(JSON.parse(localStorage.getItem('jelly'))||{}))}catch(e){}
 const limpa=s=>s.toLowerCase().trim().replace(/^[ ?!.]+|[ ?!.]+$/g,'');
 const conta=()=>$('n').textContent='Memória ('+mem.size+' respostas)';
@@ -44,19 +58,21 @@ function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i
 function parecida(c){let m=null,s=.8;for(const k of mem.keys()){const v=1-dist(c,k)/Math.max(c.length,k.length);if(v>=s){s=v;m=k}}return m}
 function responde(x){
  const c=limpa(x);
- if(esperando!==null){if(c!=='pular'){mem.set(esperando,x);salvar();diz('Aprendi!')}else diz('Beleza, deixa pra lá.');esperando=null;return}
+ if(esperando!==null){if(c!=='pular'){const novas=x.split('|').map(r=>r.trim()).filter(Boolean);mem.set(esperando,[].concat(mem.get(esperando)||[],novas));ultima=esperando;salvar();diz('Aprendi!')}else diz('Beleza, deixa pra lá.');esperando=null;return}
+ if(c==='outra resposta'){if(!ultima)return diz('Primeiro me faça uma pergunta.');esperando=ultima;return diz('Qual outra resposta?')}
  const e=c.replace('quanto é','').replace(/x/g,'*').replace(/,/g,'.').trim();
  if(/^[\d\s+\-*\/().]+$/.test(e)&&!e.includes('**')){try{const r=Function('return '+e)();if(Number.isFinite(r))return diz('O resultado é '+Math.round(r*1e4)/1e4)}catch(_){}return diz('Não consegui fazer essa conta.')}
- if(mem.has(c))return diz(mem.get(c));
+ if(mem.has(c)){ultima=c;return diz(sorteia(mem.get(c)))}
+ if(funcao(c,x))return;
  if(c.includes('que horas'))return diz('São '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
- const k=parecida(c);if(k)return diz(mem.get(k));
+ const k=parecida(c);if(k){ultima=k;return diz(sorteia(mem.get(k)))}
  if(!c)return;
  esperando=c;diz('Não sei. O que devo responder? (ou digite “pular”)')
 }
 $('f').onsubmit=ev=>{ev.preventDefault();const x=$('t').value.trim();if(!x)return;$('t').value='';bolha(x,'eu');responde(x)};
 $('voz').onclick=()=>{voz=!voz;$('voz').textContent=voz?'Voz ligada':'Voz desligada';if(!voz&&window.speechSynthesis)speechSynthesis.cancel()};
 $('ver').onclick=()=>{$('box').value=JSON.stringify(Object.fromEntries(mem));$('box').select()};
-$('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if(typeof v==='string')mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
+$('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if([].concat(v).every(r=>typeof r==='string'))mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
 conta();bolha('Oi, eu sou o Jelly. Fala comigo!');
 </script>
 </body>
