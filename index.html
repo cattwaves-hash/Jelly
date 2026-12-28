@@ -1,161 +1,195 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jelly</title>
-<meta name="claude:search" content="Jelly é um assistente de bate-papo que você treina: quando ele não sabe uma resposta, você ensina. Também faz contas, diz as horas e fala em voz alta. As respostas ficam salvas no aparelho.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jelly - JARVIS Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef0ff;--card:#fff;--ink:#1c1650;--jelly:#6a45e0;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#100c2b;--card:#231c4d;--ink:#eeeaff;--jelly:#a58cff;--on:#140d35;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#100c2b;--card:#231c4d;--ink:#eeeaff;--jelly:#a58cff;--on:#140d35;color-scheme:dark}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;max-width:560px;margin:auto;padding:12px;gap:8px}
-header{display:flex;align-items:center;gap:10px}
-.orb{width:42px;height:34px;border-radius:50% 50% 35% 35%;background:var(--jelly);opacity:.85}
-h1{font-size:1.5rem;margin:0;flex:1}
-button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--jelly);border-radius:14px;padding:9px 12px}
-button.p{background:var(--jelly);color:var(--on)}
-#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
-.m{padding:9px 13px;border-radius:16px;background:var(--card);align-self:flex-start;max-width:85%;overflow-wrap:anywhere}
-.eu{align-self:flex-end;background:var(--jelly);color:var(--on)}
-form{display:flex;gap:8px}form input{flex:1;min-width:0}
-details textarea{width:100%;height:90px}summary{padding:4px 0}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Outfit',sans-serif}
+body{--cor:#00f2fe;background:radial-gradient(circle,#0c1020,#05070f);color:var(--cor);height:100vh;height:100dvh;display:flex;justify-content:center;align-items:center;overflow:hidden;position:relative}
+body::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(0,242,254,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,242,254,.03) 1px,transparent 1px);background-size:20px 20px;pointer-events:none}
+.container{width:100%;max-width:430px;height:92vh;height:92dvh;max-height:850px;overflow-y:auto;gap:14px;background:rgba(10,15,30,.7);backdrop-filter:blur(25px);border:2px solid var(--cor);border-radius:30px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:30px 24px;box-shadow:0 0 50px rgba(0,242,254,.2),inset 0 0 20px rgba(0,242,254,.1);position:relative;color:var(--cor)}
+.container.alert-mode{--cor:#ff4757;box-shadow:0 0 50px rgba(255,71,87,.3),inset 0 0 20px rgba(255,71,87,.15)}
+.header-bar{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:1.5px}
+.header-bar>span,.hud-diagnostics p,.hud-diagnostics span,.avatar-letter,h2,.status-badge{font-family:'Orbitron',sans-serif}
+.status-badge{padding:6px 12px;border-radius:8px;border:1px solid var(--cor);display:flex;align-items:center;gap:6px}
+.status-badge i{width:6px;height:6px;border-radius:50%;background:var(--cor)}
+.hud-diagnostics{width:100%;border:1px solid rgba(0,242,254,.15);border-radius:15px;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:10px;text-align:center}
+.hud-diagnostics span{font-weight:700;color:#fff}
+.alert-mode .hud-diagnostics span{color:var(--cor)}
+.avatar-ring{width:160px;height:160px;flex-shrink:0;margin:0 auto;border-radius:50%;background:var(--cor);display:flex;justify-content:center;align-items:center;position:relative;box-shadow:0 0 35px var(--cor)}
+.avatar-ring::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--cor);animation:anel 2.5s infinite ease-out;pointer-events:none}
+@keyframes anel{from{transform:scale(1);opacity:.8}to{transform:scale(1.5);opacity:0}}
+.avatar-inner{width:146px;height:146px;border-radius:50%;background:#060913;display:flex;justify-content:center;align-items:center;border:1px dashed var(--cor)}
+.avatar-letter{font-size:52px;font-weight:900;text-shadow:0 0 15px var(--cor)}
+.call-info{text-align:center;margin-top:15px}
+.call-info h2{font-size:26px;letter-spacing:1px}
+.call-info p{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.sound-wave{display:flex;justify-content:center;align-items:center;gap:5px;height:45px;flex-shrink:0}
+.bar{width:5px;height:6px;background:var(--cor);border-radius:4px;transition:height .15s}
+.chat-subtitles{width:100%;min-height:90px;max-height:150px;flex-shrink:0;overflow-y:auto;border-radius:20px;padding:16px;text-align:center;font-size:14px;line-height:1.4;color:#fff;border:1px solid rgba(0,242,254,.15)}
+.controls{width:100%;display:flex;justify-content:space-around;align-items:center;flex-shrink:0}
+.btn{width:60px;height:60px;border-radius:50%;border:1px solid var(--cor);background:transparent;color:var(--cor);display:flex;justify-content:center;align-items:center;cursor:pointer}
+.btn:active{transform:scale(.95)}
+.btn-mic{width:76px;height:76px;background:var(--cor);color:#05070f}
+.btn-mic.listening{background:#ff4757;color:#fff;animation:pulsar 1.5s infinite}
+@keyframes pulsar{50%{transform:scale(1.08)}}
+.btn-hangup{color:#ff4757;border-color:#ff4757}
+svg{width:24px;height:24px;fill:currentColor}
 </style>
 </head>
 <body>
-<header><div class="orb"></div><h1>Jelly</h1><button id="baixar">Voz do Jelly</button><button id="voz">Voz ligada</button></header>
-<div><button id="mic">🎤 Falar</button> <button id="palmas">👏 Ativar palmas</button></div>
-<div id="chat" aria-live="polite"></div>
-<form id="f"><input id="t" placeholder="Fale com o Jelly" autocomplete="off" aria-label="Mensagem"><button class="p">Enviar</button></form>
-<details><summary id="n">Memória</summary>
-<textarea id="box" aria-label="Memória em JSON" placeholder="Cole aqui o conteúdo do jarvis.json"></textarea>
-<button id="ver">Mostrar memória</button> <button id="imp">Importar texto</button>
-</details>
-<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js"}}</script>
+<div class="container" id="main-hud">
+  <div class="header-bar">
+    <span>STARK OS v4.2</span>
+    <div class="status-badge"><i></i>JELLY ONLINE</div>
+  </div>
+  <div class="hud-diagnostics">
+    <div><p>NÚCLEO</p><span>98.4%</span></div>
+    <div><p>CPU</p><span id="hud-cpu">12%</span></div>
+    <div><p>PING</p><span id="hud-ping">14 ms</span></div>
+  </div>
+  <div>
+    <div class="avatar-ring"><div class="avatar-inner"><span class="avatar-letter">J</span></div></div>
+    <div class="call-info"><h2>J.E.L.L.Y</h2><p>INTEGRIDADE EXCELENTE</p></div>
+  </div>
+  <div class="sound-wave">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+  </div>
+  <div class="chat-subtitles" id="caption-text">"Estou totalmente operacional, chefe. Toque no microfone para me dar comandos."</div>
+  <div class="controls">
+    <button class="btn" title="Limpar histórico" onclick="limparHistorico()"><svg viewBox="0 0 24 24"><path d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z"/></svg></button>
+    <button class="btn btn-mic" id="mic-btn" title="Falar"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button>
+    <button class="btn btn-hangup" title="Reiniciar" onclick="resetCall()"><svg viewBox="0 0 24 24"><path d="M12 9c-2.2 0-4.3.7-6 1.96L3.92 8.88C6.18 7.03 9 6 12 6s5.82 1.03 8.08 2.88L18 10.96C16.3 9.7 14.2 9 12 9zm0 4c-1.62 0-3 1.38-3 3v2h6v-2c0-1.62-1.38-3-3-3z"/></svg></button>
+  </div>
+</div>
 <script>
-const $=id=>document.getElementById(id);
-let mem=new Map(),esperando=null,voz=true,ultima=null,notas=[];
-try{const a=JSON.parse(localStorage.getItem('jelly-notas'));if(Array.isArray(a))notas=a}catch(e){}
-const sorteia=v=>Array.isArray(v)?v[Math.floor(Math.random()*v.length)]:v;
-const guardaNotas=()=>{try{localStorage.setItem('jelly-notas',JSON.stringify(notas))}catch(e){diz('Não consegui salvar a anotação.')}};
-const piadas=['Por que o livro de matemática ficou triste? Porque tinha muitos problemas.','O que o zero disse para o oito? Belo cinto!','Por que o computador foi ao médico? Porque estava com um vírus.'];
-const json=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()};
-async function clima(cidade){
- try{const g=await json('https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name='+encodeURIComponent(cidade));
-  const l=g.results&&g.results[0];if(!l)return diz('Não achei essa cidade.');
-  const d=await json('https://api.open-meteo.com/v1/forecast?current=temperature_2m&latitude='+l.latitude+'&longitude='+l.longitude);
-  diz('Em '+l.name+', '+(l.admin1||l.country)+', faz '+Math.round(d.current.temperature_2m)+' graus agora.')
- }catch(e){diz('Não consegui ver o tempo.')}
+const micBtn = document.getElementById('mic-btn');
+const captionText = document.getElementById('caption-text');
+const waveBars = document.querySelectorAll('.bar');
+const mainHud = document.getElementById('main-hud');
+let waveInterval;
+
+// Telemetria simulada
+setInterval(() => {
+  document.getElementById('hud-cpu').innerText = `${Math.floor(Math.random() * 25) + 5}%`;
+  document.getElementById('hud-ping').innerText = `${Math.floor(Math.random() * 10) + 8} ms`;
+}, 3000);
+
+function falarResposta(texto) {
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const f = new SpeechSynthesisUtterance(texto);
+  f.lang = 'pt-BR';
+  f.pitch = 0.5;
+  f.rate = 1.02;
+  window.speechSynthesis.speak(f);
 }
-let falando=false,stream=null,timer=null,ctx=null,querPalmas=false,ouvindo=false,trava=null;
-function botao(rotulo,url){const a=document.createElement('a');a.textContent=rotulo;a.href=url;a.target='_blank';a.rel='noopener';a.className='m';$('chat').append(a);$('chat').scrollTop=1e9}
-async function pesquisa(q){
- botao('Ver no Google: '+q,'https://www.google.com/search?q='+encodeURIComponent(q));
- try{const api='https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&gsrsearch='+encodeURIComponent(q);
-  const d=await (await fetch(api)).json();const r=d.query&&Object.values(d.query.pages)[0];
-  diz(r&&r.extract?'Na Wikipédia, sobre '+r.title+': '+r.extract:'Não achei na Wikipédia. Toque no botão do Google.')}
- catch(e){diz('Não consegui acessar a internet.')}
+
+function responder(texto) {
+  captionText.innerText = `Jelly: "${texto}"`;
+  falarResposta(texto);
 }
-function celular(c){
- let m;
- if(m=c.match(/^(?:ligar|liga) para ([\d ()+-]+)$/))return botao('Ligar','tel:'+m[1].replace(/[^\d+]/g,'')),diz('Toque para ligar.'),true;
- if(m=c.match(/^(?:whatsapp|zap) (.+)$/))return botao('Abrir WhatsApp','https://wa.me/?text='+encodeURIComponent(m[1])),diz('Toque e escolha o contato.'),true;
- if(m=c.match(/^(?:tocar|toca) (.+)$/))return botao('Abrir no YouTube','https://www.youtube.com/results?search_query='+encodeURIComponent(m[1])),diz('Toque para abrir.'),true;
- if(m=c.match(/^(?:mapa de|como chegar em|como chegar no|como chegar na) (.+)$/))return botao('Abrir mapa','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(m[1])),diz('Toque para abrir o mapa.'),true;
- if(c==='vibrar'){if(navigator.vibrate)navigator.vibrate([300,100,300]);return diz('Vibrando.'),true}
- return false
+
+function resetCall() {
+  mainHud.classList.remove('alert-mode');
+  responder("Sistemas auxiliares reiniciados, senhor. Pronto para agir.");
 }
-function funcao(c,x){
- let q;
- if(celular(c))return true;
- if((q=c.match(/^(?:pesquisa|pesquisar|pesquise|quem é|quem foi|o que é) (.+)$/))&&!/voc[eê]/.test(q[1]))return pesquisa(q[1]),true;
- const t=c.match(/^(?:clima|tempo) (?:em|de) (.+)/);
- if(t)return clima(t[1]),true;
- if(c.startsWith('anota ')){notas.push(x.slice(6).trim());guardaNotas();return diz('Anotado!'),true}
- if(c==='minhas anotações')return diz(notas.length?notas.join('; '):'Você não tem anotações.'),true;
- if(c==='apagar anotações'){notas=[];guardaNotas();return diz('Anotações apagadas.'),true}
- if(c.includes('que dia é'))return diz('Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})),true;
- if(c.includes('piada'))return diz(sorteia(piadas)),true;
- if(c.includes('dado'))return diz('Saiu '+(1+Math.floor(Math.random()*6))),true;
- if(c.includes('cara ou coroa'))return diz(sorteia(['Cara!','Coroa!'])),true;
- return false
+
+function limparHistorico() {
+  responder("Limpeza concluída, senhor.");
 }
-try{mem=new Map(Object.entries(JSON.parse(localStorage.getItem('jelly'))||{}))}catch(e){}
-const limpa=s=>s.toLowerCase().trim().replace(/^[ ?!.]+|[ ?!.]+$/g,'');
-const conta=()=>$('n').textContent='Memória ('+mem.size+' respostas)';
-function salvar(){conta();try{localStorage.setItem('jelly',JSON.stringify(Object.fromEntries(mem)))}catch(e){diz('Não consegui salvar neste navegador.')}}
-function bolha(x,c){const d=document.createElement('div');d.className='m '+(c||'');d.textContent=x;$('chat').append(d);$('chat').scrollTop=1e9}
-let tts=null,audio=new Audio(),fila=Promise.resolve();
-function falaAparelho(x){if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(x);u.lang='pt-BR';u.pitch=.6;falando=true;u.onend=u.onerror=()=>falando=false;setTimeout(()=>falando=false,1500+x.length*90);speechSynthesis.speak(u)}}
-async function fala(x){
- if(!tts)return falaAparelho(x);
- falando=true;
- try{const wav=await tts.predict({text:x,voiceId:'pt_BR-faber-medium'});if(!voz)return;audio.src=URL.createObjectURL(wav);await audio.play();await new Promise(r=>audio.onended=audio.onpause=r);falando=false}
- catch(e){falaAparelho(x)}
+
+function processarInstrucoes(comando) {
+  const cmd = comando.toLowerCase().trim();
+  const palavras = cmd.split(/[^\p{L}\p{N}]+/u);
+  const tem = (...termos) => termos.some(t => cmd.includes(t));
+  const palavra = (...termos) => termos.some(t => palavras.includes(t));
+  let resposta = "Ainda não conheço esse comando, senhor.";
+
+  // "desativar" vem antes, porque "desativar protocolo" contém "ativar protocolo"
+  if (tem('desativar', 'standby', 'modo normal')) {
+    resposta = "Retornando ao modo de operação padrão.";
+    mainHud.classList.remove('alert-mode');
+  } else if (tem('protocolo de defesa', 'ativar protocolo')) {
+    resposta = "Protocolo de Defesa ativado, senhor.";
+    mainHud.classList.add('alert-mode');
+  } else if (tem('quem é você')) {
+    resposta = "Eu sou o Jelly, seu assistente virtual, senhor.";
+  } else if (palavra('hora', 'horas')) {
+    const agora = new Date();
+    resposta = `Agora são ${agora.getHours()} horas e ${agora.getMinutes()} minutos, senhor.`;
+  } else if (palavra('status', 'sistema', 'sistemas')) {
+    resposta = "Energia em noventa e oito por cento. Pronto para instruções.";
+  } else if (tem('notícia', 'noticia')) {
+    resposta = "Ainda não tenho acesso a notícias, senhor.";
+  } else if (palavra('obrigado', 'obrigada', 'valeu')) {
+    resposta = "É sempre uma satisfação ajudar, chefe.";
+  } else if (palavra('olá', 'oi')) {
+    resposta = "Olá, senhor. Todos os sistemas estão normais.";
+  }
+  responder(resposta);
 }
-function diz(x){bolha(x);if(voz)fila=fila.then(()=>fala(x))}
-function dist(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
-function parecida(c){let m=null,s=.8;for(const k of mem.keys()){const v=1-dist(c,k)/Math.max(c.length,k.length);if(v>=s){s=v;m=k}}return m}
-function responde(x){
- const c=limpa(x);
- if(esperando!==null){if(c!=='pular'){const novas=x.split('|').map(r=>r.trim()).filter(Boolean);mem.set(esperando,[].concat(mem.get(esperando)||[],novas));ultima=esperando;salvar();diz('Aprendi!')}else diz('Beleza, deixa pra lá.');esperando=null;return}
- if(c==='outra resposta'){if(!ultima)return diz('Primeiro me faça uma pergunta.');esperando=ultima;return diz('Qual outra resposta?')}
- const e=c.replace('quanto é','').replace(/x/g,'*').replace(/,/g,'.').trim();
- if(/^[\d\s+\-*\/().]+$/.test(e)&&!e.includes('**')){try{const r=Function('return '+e)();if(Number.isFinite(r))return diz('O resultado é '+Math.round(r*1e4)/1e4)}catch(_){}return diz('Não consegui fazer essa conta.')}
- if(mem.has(c)){ultima=c;return diz(sorteia(mem.get(c)))}
- if(funcao(c,x))return;
- if(c.includes('que horas'))return diz('São '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
- const k=parecida(c);if(k){ultima=k;return diz(sorteia(mem.get(k)))}
- if(!c)return;
- esperando=c;diz('Não sei. O que devo responder? (ou digite “pular”)')
+
+function animateWave(ativa) {
+  waveBars.forEach(bar => bar.style.height = ativa ? `${Math.floor(Math.random() * 32) + 6}px` : '6px');
 }
-$('f').onsubmit=ev=>{ev.preventDefault();const x=$('t').value.trim();if(!x)return;$('t').value='';bolha(x,'eu');responde(x)};
-$('voz').onclick=()=>{voz=!voz;$('voz').textContent=voz?'Voz ligada':'Voz desligada';if(!voz){audio.pause();if(window.speechSynthesis)speechSynthesis.cancel()}};
-$('baixar').onclick=async()=>{const bt=$('baixar');bt.disabled=true;bt.textContent='Baixando…';
- try{const lib=await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.4/dist/piper-tts-web.js');
-  await lib.download('pt_BR-faber-medium',p=>{if(p.total)bt.textContent=Math.round(p.loaded*100/p.total)+'%'});
-  tts=lib;bt.textContent='Voz ativa';diz('Pronto, essa é a minha voz.')}
- catch(e){bt.disabled=false;bt.textContent='Voz do Jelly';diz('Não consegui carregar a voz. Confira a internet e tente de novo.')}};
-$('ver').onclick=()=>{$('box').value=JSON.stringify(Object.fromEntries(mem));$('box').select()};
-$('imp').onclick=()=>{try{const o=JSON.parse($('box').value);for(const[k,v]of Object.entries(o))if([].concat(v).every(r=>typeof r==='string'))mem.set(limpa(k),v);salvar();diz('Memória importada.')}catch(e){diz('Esse texto não está no formato do jarvis.json.')}};
-function paraPalmas(){clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close();stream=ctx=null}
-async function ligaPalmas(){
- paraPalmas();
- try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  ctx=new AudioContext();await ctx.resume();
-  const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
-  const d=new Float32Array(an.fftSize);let alto=false,antes=0;
-  timer=setInterval(()=>{
-   an.getFloatTimeDomainData(d);let pico=0;for(const v of d)pico=Math.max(pico,Math.abs(v));
-   if(!falando&&!alto&&pico>.45){const t=Date.now();alto=true;
-    if(t-antes>180&&t-antes<900){antes=0;paraPalmas();diz('Olá, senhor');fila.then(esperaFala)}else if(t-antes>=900)antes=t}
-   if(pico<.15)alto=false
-  },25);
-  return true
- }catch(e){querPalmas=false;bolha('Preciso da permissão do microfone.');return false}
+
+function pararOnda() {
+  micBtn.classList.remove('listening');
+  clearInterval(waveInterval);
+  animateWave(false);
 }
-function esperaFala(){if(falando)return setTimeout(esperaFala,200);ouve()}
-function ouve(){
- const R=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!R)return diz('Este navegador não ouve voz. Use o Chrome.');
- if(ouvindo)return;
- paraPalmas();
- const r=new R();r.lang='pt-BR';ouvindo=true;$('mic').textContent='Ouvindo...';
- r.onresult=ev=>{const x=ev.results[0][0].transcript;bolha(x,'eu');responde(x)};
- r.onend=()=>{ouvindo=false;$('mic').textContent='🎤 Falar';if(querPalmas)setTimeout(ligaPalmas,600)};
- r.onerror=e=>{if(e.error==='not-allowed')bolha('Preciso da permissão do microfone.')};
- try{r.start()}catch(e){r.onend()}
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'pt-BR';
+  recognition.interimResults = false;
+
+  micBtn.addEventListener('click', () => {
+    if (micBtn.classList.contains('listening')) {
+      recognition.stop();
+      return;
+    }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    try {
+      recognition.start();
+    } catch (e) {
+      captionText.innerText = "O microfone ainda está ocupado. Toque de novo.";
+    }
+  });
+
+  recognition.onstart = () => {
+    micBtn.classList.add('listening');
+    captionText.innerText = "Escutando instruções, chefe...";
+    clearInterval(waveInterval);
+    waveInterval = setInterval(() => animateWave(true), 120);
+  };
+
+  recognition.onresult = (event) => {
+    const texto = event.results[0][0].transcript;
+    captionText.innerText = `Você disse: "${texto}"`;
+    setTimeout(() => processarInstrucoes(texto), 1000);
+  };
+
+  recognition.onend = pararOnda;
+
+  recognition.onerror = (event) => {
+    const erros = {
+      'not-allowed': "Permita o uso do microfone no navegador.",
+      'service-not-allowed': "Este navegador bloqueou o reconhecimento de voz.",
+      'no-speech': "Não ouvi nada. Toque e fale de novo.",
+      'network': "Sem conexão para reconhecer a voz."
+    };
+    captionText.innerText = erros[event.error] || "Falha ao ouvir. Pode repetir, senhor?";
+    pararOnda();
+  };
+} else {
+  captionText.innerText = "Este navegador não reconhece voz. Tente no Chrome, chefe.";
 }
-$('mic').onclick=ouve;
-$('palmas').onclick=async()=>{
- querPalmas=!querPalmas;
- if(querPalmas&&await ligaPalmas()){try{trava=await navigator.wakeLock.request('screen')}catch(e){}diz('Palmas ativadas.')}
- else{querPalmas=false;paraPalmas();if(trava)trava.release()}
- $('palmas').textContent=querPalmas?'👏 Desativar palmas':'👏 Ativar palmas'
-};
-conta();bolha('Oi, eu sou o Jelly. Fala comigo!');
 </script>
 </body>
 </html>
